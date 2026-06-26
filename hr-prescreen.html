@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Pre Screen System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a18;font-size:15px;line-height:1.6}
+.topbar{background:#fff;border-bottom:1px solid #e5e5e0;padding:0 2rem;display:flex;align-items:center;gap:1rem;height:56px;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:17px;font-weight:600}
+.topbar .subtitle{font-size:13px;color:#888}
+.api-pill{margin-left:auto;display:flex;align-items:center;gap:8px;background:#f5f5f0;border:1px solid #e0e0da;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer}
+.api-pill input{border:none;background:transparent;font-size:12px;width:260px;outline:none;color:#555}
+.api-status{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0}
+.api-status.ok{background:#639922}
+.api-status.err{background:#E24B4A}
+.container{max-width:960px;margin:0 auto;padding:2rem 1.5rem}
+.tabs{display:flex;gap:2px;border-bottom:1.5px solid #e5e5e0;margin-bottom:1.5rem}
+.tab{padding:8px 18px;font-size:14px;font-weight:500;border:none;background:none;cursor:pointer;color:#888;border-bottom:2.5px solid transparent;margin-bottom:-1.5px}
+.tab.active{color:#185FA5;border-bottom-color:#185FA5}
+.tab:hover:not(.active){color:#333}
+.page{display:none}.page.active{display:block}
+.card{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}
+.field label{font-size:13px;font-weight:500;color:#555}
+.field input,.field select{width:100%;padding:8px 10px;font-size:14px;border:1px solid #ddd;border-radius:7px;outline:none;background:#fff;color:#1a1a18}
+.field input:focus,.field select:focus{border-color:#185FA5;box-shadow:0 0 0 3px rgba(24,95,165,0.1)}
+.ai-box{background:#E6F1FB;border:1px solid #B5D4F4;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}
+.ai-box p{font-size:14px;color:#0C447C;line-height:1.7}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-pass{background:#EAF3DE;color:#27500A}
+.badge-review{background:#FAEEDA;color:#633806}
+.badge-fail{background:#FCEBEB;color:#791F1F}
+.badge-pending{background:#FAEEDA;color:#633806}
+.badge-approved{background:#EAF3DE;color:#27500A}
+.badge-rejected{background:#FCEBEB;color:#791F1F}
+.btn{padding:8px 18px;font-size:14px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:background 0.15s}
+.btn:hover{background:#f0f0ea}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn-primary:hover{background:#0C447C}
+.btn-ai{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4}
+.btn-ai:hover{background:#B5D4F4}
+.btn-approve{color:#27500A;border-color:#97C459}
+.btn-approve:hover{background:#EAF3DE}
+.btn-reject{color:#791F1F;border-color:#F09595}
+.btn-reject:hover{background:#FCEBEB}
+.btn-sm{padding:5px 10px;font-size:13px;border-radius:6px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:0.75rem}
+.candidate-row{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid #f0f0ea}
+.candidate-row:last-child{border-bottom:none}
+.avatar{width:42px;height:42px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#185FA5;flex-shrink:0}
+.row-info{flex:1;min-width:0}
+.row-name{font-weight:600;font-size:15px;margin-bottom:2px}
+.row-meta{font-size:13px;color:#666;margin-bottom:1px}
+.row-actions{display:flex;gap:6px;flex-shrink:0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.metric{background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:1rem;text-align:center}
+.metric-val{font-size:28px;font-weight:600}
+.metric-lbl{font-size:13px;color:#888;margin-top:2px}
+.filter-row{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+.filter-btn{padding:5px 14px;font-size:13px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;color:#666}
+.filter-btn.active{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4;font-weight:500}
+.empty{text-align:center;padding:2.5rem;color:#aaa;font-size:14px}
+.empty .icon{font-size:40px;margin-bottom:10px}
+.score-bar{height:6px;border-radius:3px;background:#e5e5e0;margin:6px 0 4px;overflow:hidden}
+.score-fill{height:100%;border-radius:3px;transition:width 0.5s}
+.bar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bar-label{font-size:13px;color:#666;width:90px;flex-shrink:0}
+.bar-track{flex:1;background:#f0f0ea;border-radius:3px;height:14px;overflow:hidden}
+.bar-inner{height:100%;border-radius:3px;transition:width 0.5s}
+.bar-count{font-size:13px;font-weight:600;width:40px;text-align:right}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid #ddd;border-top-color:#185FA5;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1a1a18;color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:999;opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+.setup-banner{background:#FAEEDA;border:1px solid #EF9F27;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:14px;color:#412402;display:none}
+.setup-banner.visible{display:block}
+.setup-banner code{background:#fff3d8;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>HR Pre Screen</h1>
+    <span class="subtitle">ระบบคัดกรองผู้สมัครเบื้องต้น</span>
+  </div>
+  <div class="api-pill" title="วาง Google Apps Script URL แล้วกด Enter">
+    <div class="api-status" id="api-status"></div>
+    <input type="text" id="sheets-url" placeholder="วาง Google Apps Script Deployment URL ที่นี่..." onchange="saveUrl()" onkeydown="if(event.key==='Enter'){saveUrl();loadCandidates()}">
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="setup-banner" id="setup-banner">
+    ยังไม่ได้เชื่อมต่อ Google Sheets — ใส่ Deployment URL ด้านบนก่อน หากยังไม่มี URL ให้ทำตามขั้นตอน:
+    <ol style="margin-top:8px;padding-left:1.2rem;line-height:2">
+      <li>เปิด Google Sheet ใหม่ → <strong>Extensions → Apps Script</strong></li>
+      <li>วางโค้ดจากไฟล์ <code>Code.gs</code> → กด Save</li>
+      <li>กด <strong>Deploy → New deployment → Web app</strong></li>
+      <li>Execute as: <strong>Me</strong> | Who has access: <strong>Anyone</strong> → Deploy → Copy URL</li>
+      <li>วาง URL ในช่องด้านบน แล้วกด Enter</li>
+    </ol>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('form')">➕ กรอกข้อมูล</button>
+    <button class="tab" onclick="switchTab('list')">📋 รายการ (<span id="count-badge">0</span>)</button>
+    <button class="tab" onclick="switchTab('dashboard')">📊 ภาพรวม</button>
+  </div>
+
+  <!-- Form Tab -->
+  <div id="page-form" class="page active">
+    <div class="card">
+      <p style="font-size:13px;font-weight:600;color:#555;margin-bottom:1rem">ข้อมูลผู้สมัคร</p>
+      <div class="grid2">
+        <div class="field"><label>ชื่อ-นามสกุล *</label><input type="text" id="f-name" placeholder="สมชาย ใจดี"></div>
+        <div class="field"><label>ตำแหน่งที่สมัคร *</label><input type="text" id="f-position" placeholder="Senior Developer"></div>
+        <div class="field"><label>อายุ</label><input type="number" id="f-age" placeholder="28" min="18" max="65"></div>
+        <div class="field"><label>ระดับการศึกษา</label>
+          <select id="f-edu">
+            <option value="">-- เลือก --</option>
+            <option>ปวช./ปวส.</option>
+            <option>ปริญญาตรี</option>
+            <option>ปริญญาโท</option>
+            <option>ปริญญาเอก</option>
+          </select>
+        </div>
+        <div class="field"><label>ประสบการณ์ทำงาน (ปี)</label><input type="number" id="f-exp" placeholder="5" min="0"></div>
+        <div class="field"><label>วันนัดสัมภาษณ์</label><input type="date" id="f-date"></div>
+        <div class="field"><label>เงินเดือนปัจจุบัน (บาท)</label><input type="number" id="f-cur-sal" placeholder="45000"></div>
+        <div class="field"><label>เงินเดือนที่คาดหวัง (บาท)</label><input type="number" id="f-exp-sal" placeholder="60000"></div>
+      </div>
+    </div>
+
+    <div id="ai-section" style="display:none">
+      <div id="ai-loading" style="display:none;align-items:center;gap:8px;font-size:14px;color:#888;margin-bottom:8px">
+        <span class="spinner"></span> AI กำลังวิเคราะห์...
+      </div>
+      <div class="ai-box" id="ai-result" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span style="font-size:13px;font-weight:600;color:#0C447C">✨ ผลการวิเคราะห์ AI</span>
+          <span id="ai-badge"></span>
+        </div>
+        <div class="score-bar"><div class="score-fill" id="score-fill"></div></div>
+        <p style="font-size:12px;color:#185FA5;margin-bottom:6px">คะแนนความเหมาะสม: <strong id="score-val">—</strong></p>
+        <p id="ai-text" style="font-size:14px;color:#0C447C;line-height:1.7"></p>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ai" onclick="analyzeCandidate()">✨ วิเคราะห์ด้วย AI</button>
+      <button class="btn btn-primary" onclick="submitCandidate()">📤 ส่งให้หัวหน้าอนุมัติ</button>
+      <button class="btn" onclick="clearForm()">🔄 ล้างข้อมูล</button>
+    </div>
+    <div id="form-msg" style="margin-top:10px;font-size:13px"></div>
+  </div>
+
+  <!-- List Tab -->
+  <div id="page-list" class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="filter-row" style="margin:0">
+        <button class="filter-btn active" onclick="setFilter('all',this)">ทั้งหมด</button>
+        <button class="filter-btn" onclick="setFilter('pending',this)">รออนุมัติ</button>
+        <button class="filter-btn" onclick="setFilter('approved',this)">อนุมัติแล้ว</button>
+        <button class="filter-btn" onclick="setFilter('rejected',this)">ไม่ผ่าน</button>
+      </div>
+      <button class="btn btn-sm" onclick="loadCandidates()" title="รีเฟรชข้อมูล">🔄 รีเฟรช</button>
+    </div>
+    <div class="card" id="candidate-list">
+      <div class="empty"><div class="icon">👥</div>กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <!-- Dashboard Tab -->
+  <div id="page-dashboard" class="page">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" id="d-total">—</div><div class="metric-lbl">ทั้งหมด</div></div>
+      <div class="metric"><div class="metric-val" id="d-pending" style="color:#BA7517">—</div><div class="metric-lbl">รออนุมัติ</div></div>
+      <div class="metric"><div class="metric-val" id="d-approved" style="color:#3B6D11">—</div><div class="metric-lbl">อนุมัติแล้ว</div></div>
+    </div>
+    <div class="card">
+      <p style="font-size:14px;font-weight:600;margin-bottom:12px">อัตราส่วนผลการพิจารณา</p>
+      <div id="chart-area"><div class="empty" style="padding:1rem">ยังไม่มีข้อมูล</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <p style="font-size:14px;font-weight:600;margin-bottom:12px">ตำแหน่งที่มีผู้สมัครมากสุด</p>
+      <div id="position-chart"><div class="empty" style="padding:1rem">ยังไม่มีข้อมูล</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+let candidates = [];
+let currentFilter = 'all';
+let lastAIResult = null;
+let sheetsUrl = '';
+
+function init() {
+  sheetsUrl = localStorage.getItem('hr_sheets_url') || '';
+  const input = document.getElementById('sheets-url');
+  if (sheetsUrl) {
+    input.value = sheetsUrl;
+    setApiStatus('ok');
+    loadCandidates();
+  } else {
+    document.getElementById('setup-banner').classList.add('visible');
+    setApiStatus('err');
+  }
+}
+
+function saveUrl() {
+  sheetsUrl = document.getElementById('sheets-url').value.trim();
+  localStorage.setItem('hr_sheets_url', sheetsUrl);
+  if (sheetsUrl) {
+    document.getElementById('setup-banner').classList.remove('visible');
+    setApiStatus('ok');
+  }
+}
+
+function setApiStatus(s) {
+  document.getElementById('api-status').className = 'api-status ' + (s === 'ok' ? 'ok' : 'err');
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tabs = ['form', 'list', 'dashboard'];
+  document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('active');
+  document.getElementById('page-' + t).classList.add('active');
+  if (t === 'list') renderList();
+  if (t === 'dashboard') renderDashboard();
+}
+
+async function apiCall(body) {
+  if (!sheetsUrl) { showToast('กรุณาใส่ Google Apps Script URL ก่อน'); return null; }
+  try {
+    const res = await fetch(sheetsUrl, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    return data;
+  } catch (e) {
+    showToast('เชื่อมต่อ Google Sheets ไม่ได้ กรุณาตรวจสอบ URL');
+    setApiStatus('err');
+    return null;
+  }
+}
+
+async function loadCandidates() {
+  if (!sheetsUrl) return;
+  const res = await apiCall({ action: 'getAll' });
+  if (res && res.success) {
+    candidates = res.candidates || [];
+    updateCount();
+    renderList();
+    renderDashboard();
+    setApiStatus('ok');
+  }
+}
+
+function initials(name) {
+  const parts = (name || '').trim().split(' ');
+  if (parts.length >= 2) return (parts[0][0] + (parts[1][0] || '')).toUpperCase();
+  return (name || 'NN').substring(0, 2).toUpperCase();
+}
+
+function updateCount() {
+  document.getElementById('count-badge').textContent = candidates.length;
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const list = document.getElementById('candidate-list');
+  const filtered = currentFilter === 'all' ? candidates : candidates.filter(c => c.status === currentFilter);
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="icon">👥</div>${currentFilter === 'all' ? 'ยังไม่มีข้อมูลผู้สมัคร' : 'ไม่มีรายการในหมวดนี้'}</div>`;
+    return;
+  }
+  const statusTH = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่ผ่าน' };
+  const statusClass = { pending: 'badge-pending', approved: 'badge-approved', rejected: 'badge-rejected' };
+  list.innerHTML = filtered.map(c => `
+    <div class="candidate-row">
+      <div class="avatar">${initials(c.name)}</div>
+      <div class="row-info">
+        <div class="row-name">${c.name || '—'}
+          <span class="badge ${statusClass[c.status] || 'badge-pending'}">${statusTH[c.status] || c.status}</span>
+        </div>
+        <div class="row-meta">${c.position || '—'}${c.experience ? ' · ' + c.experience + ' ปี' : ''}${c.education ? ' · ' + c.education : ''}</div>
+        ${c.expectedSalary ? `<div class="row-meta">คาดหวัง: ${Number(c.expectedSalary).toLocaleString()} บาท</div>` : ''}
+        ${c.aiVerdict ? `<div class="row-meta" style="color:#185FA5">✨ AI: ${c.aiVerdict} (${c.aiScore}/100)</div>` : ''}
+        <div class="row-meta" style="color:#bbb">ส่งเมื่อ ${c.submittedAt || '—'}${c.interviewDate ? ' · นัด: ' + c.interviewDate : ''}</div>
+      </div>
+      <div class="row-actions">
+        ${c.status === 'pending' ? `
+          <button class="btn btn-sm btn-approve" onclick="updateStatus('${c.id}','approved')">✅ อนุมัติ</button>
+          <button class="btn btn-sm btn-reject" onclick="updateStatus('${c.id}','rejected')">❌ ไม่ผ่าน</button>
+        ` : `<button class="btn btn-sm" onclick="deleteRow('${c.id}')" style="color:#aaa">🗑</button>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function updateStatus(id, status) {
+  const res = await apiCall({ action: 'updateStatus', id, status });
+  if (res && res.success) {
+    const c = candidates.find(x => x.id == id);
+    if (c) c.status = status;
+    renderList();
+    renderDashboard();
+    showToast(status === 'approved' ? 'อนุมัติเรียบร้อย' : 'บันทึกผลเรียบร้อย');
+  }
+}
+
+async function deleteRow(id) {
+  if (!confirm('ยืนยันลบรายการนี้?')) return;
+  const res = await apiCall({ action: 'delete', id });
+  if (res && res.success) {
+    candidates = candidates.filter(c => c.id != id);
+    updateCount();
+    renderList();
+    renderDashboard();
+    showToast('ลบเรียบร้อย');
+  }
+}
+
+function renderDashboard() {
+  const total = candidates.length;
+  const pending = candidates.filter(c => c.status === 'pending').length;
+  const approved = candidates.filter(c => c.status === 'approved').length;
+  const rejected = candidates.filter(c => c.status === 'rejected').length;
+  document.getElementById('d-total').textContent = total;
+  document.getElementById('d-pending').textContent = pending;
+  document.getElementById('d-approved').textContent = approved;
+
+  const chartArea = document.getElementById('chart-area');
+  if (!total) { chartArea.innerHTML = '<div class="empty" style="padding:1rem">ยังไม่มีข้อมูล</div>'; }
+  else {
+    const bars = [
+      { label: 'รออนุมัติ', val: pending, color: '#BA7517' },
+      { label: 'อนุมัติแล้ว', val: approved, color: '#3B6D11' },
+      { label: 'ไม่ผ่าน', val: rejected, color: '#A32D2D' },
+    ];
+    chartArea.innerHTML = bars.map(b => `
+      <div class="bar-wrap">
+        <span class="bar-label">${b.label}</span>
+        <div class="bar-track"><div class="bar-inner" style="width:${total ? Math.round(b.val / total * 100) : 0}%;background:${b.color}"></div></div>
+        <span class="bar-count">${b.val} คน</span>
+      </div>
+    `).join('');
+  }
+
+  const posChart = document.getElementById('position-chart');
+  const posCount = {};
+  candidates.forEach(c => { if (c.position) posCount[c.position] = (posCount[c.position] || 0) + 1; });
+  const sorted = Object.entries(posCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!sorted.length) { posChart.innerHTML = '<div class="empty" style="padding:1rem">ยังไม่มีข้อมูล</div>'; }
+  else {
+    const max = sorted[0][1];
+    posChart.innerHTML = sorted.map(([pos, cnt]) => `
+      <div class="bar-wrap">
+        <span class="bar-label" style="width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${pos}">${pos}</span>
+        <div class="bar-track"><div class="bar-inner" style="width:${Math.round(cnt / max * 100)}%;background:#185FA5"></div></div>
+        <span class="bar-count">${cnt}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function getFormData() {
+  return {
+    name: document.getElementById('f-name').value.trim(),
+    position: document.getElementById('f-position').value.trim(),
+    age: document.getElementById('f-age').value,
+    education: document.getElementById('f-edu').value,
+    experience: document.getElementById('f-exp').value,
+    interviewDate: document.getElementById('f-date').value,
+    currentSalary: document.getElementById('f-cur-sal').value,
+    expectedSalary: document.getElementById('f-exp-sal').value,
+  };
+}
+
+async function analyzeCandidate() {
+  const d = getFormData();
+  if (!d.name || !d.position) { showMsg('กรุณากรอกชื่อและตำแหน่งก่อน', '#BA7517'); return; }
+  document.getElementById('ai-section').style.display = 'block';
+  document.getElementById('ai-loading').style.display = 'flex';
+  document.getElementById('ai-result').style.display = 'none';
+
+  const prompt = `วิเคราะห์ผู้สมัครงานสั้นๆ เป็นภาษาไทย (3-4 ประโยค) พร้อมให้คะแนน 0-100:
+ชื่อ: ${d.name}, ตำแหน่ง: ${d.position}, อายุ: ${d.age || '-'} ปี, การศึกษา: ${d.education || '-'}, ประสบการณ์: ${d.experience || 0} ปี, เงินเดือนปัจจุบัน: ${d.currentSalary || '-'} บาท, เงินเดือนที่คาดหวัง: ${d.expectedSalary || '-'} บาท
+ตอบ JSON เท่านั้น: {"score":<0-100>,"verdict":"ผ่าน|ควรพิจารณา|ไม่ผ่าน","summary":"<สรุป>"}`;
+
+  try {
+    const resp = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 400, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+    lastAIResult = parsed;
+    document.getElementById('ai-loading').style.display = 'none';
+    document.getElementById('ai-result').style.display = 'block';
+    document.getElementById('ai-text').textContent = parsed.summary;
+    document.getElementById('score-val').textContent = parsed.score + '/100';
+    const fill = document.getElementById('score-fill');
+    fill.style.width = parsed.score + '%';
+    fill.style.background = parsed.score >= 70 ? '#3B6D11' : parsed.score >= 45 ? '#BA7517' : '#A32D2D';
+    const vMap = { 'ผ่าน': 'badge-pass', 'ควรพิจารณา': 'badge-review', 'ไม่ผ่าน': 'badge-fail' };
+    const badge = document.getElementById('ai-badge');
+    badge.className = 'badge ' + (vMap[parsed.verdict] || 'badge-review');
+    badge.textContent = parsed.verdict;
+  } catch (err) {
+    document.getElementById('ai-loading').style.display = 'none';
+    document.getElementById('ai-result').style.display = 'block';
+    document.getElementById('ai-text').textContent = 'ไม่สามารถเชื่อมต่อ AI ได้ สามารถส่งข้อมูลโดยไม่มีผล AI ได้';
+    lastAIResult = null;
+  }
+}
+
+async function submitCandidate() {
+  const d = getFormData();
+  if (!d.name || !d.position) { showMsg('กรุณากรอกชื่อและตำแหน่งที่จำเป็น', '#A32D2D'); return; }
+  const payload = {
+    action: 'add', ...d,
+    aiVerdict: lastAIResult ? lastAIResult.verdict : '',
+    aiScore: lastAIResult ? lastAIResult.score : '',
+    aiSummary: lastAIResult ? lastAIResult.summary : '',
+  };
+  const res = await apiCall(payload);
+  if (res && res.success) {
+    clearForm();
+    await loadCandidates();
+    showToast('ส่งข้อมูลให้หัวหน้าเรียบร้อย');
+  }
+}
+
+function clearForm() {
+  ['f-name', 'f-position', 'f-age', 'f-edu', 'f-exp', 'f-date', 'f-cur-sal', 'f-exp-sal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('ai-section').style.display = 'none';
+  lastAIResult = null;
+  document.getElementById('form-msg').textContent = '';
+}
+
+function showMsg(msg, color) {
+  const el = document.getElementById('form-msg');
+  el.style.color = color || '#666';
+  el.textContent = msg;
+  setTimeout(() => el.textContent = '', 3000);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
